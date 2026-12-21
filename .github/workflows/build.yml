@@ -5,12 +5,19 @@ on:
     branches: ["**"]
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   android64:
     name: Build Android arm64
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Run validator regression tests
+        run: |
+          g++ -std=c++23 -Wall -Wextra -Werror -Iinclude tests/ValidationTests.cpp src/Validation.cpp src/Layout.cpp -o /tmp/validation-tests
+          /tmp/validation-tests
       - name: Build mod
         id: build
         uses: geode-sdk/build-geode-mod@main
