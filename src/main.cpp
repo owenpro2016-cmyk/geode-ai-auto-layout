@@ -174,7 +174,11 @@ class $modify(AIAutoLayoutEditor, EditorUI) {
         musicButton->setPosition({82.f, 255.f});
         menu->addChild(musicButton);
 
+#if defined(GEODE_IS_ANDROID)
+        auto levelSongLabel = CCLabelBMFont::create("BPM", "bigFont.fnt");
+#else
         auto levelSongLabel = CCLabelBMFont::create("LEVEL", "bigFont.fnt");
+#endif
         levelSongLabel->setScale(0.32f);
         auto levelSongButton = CCMenuItemSpriteExtra::create(
             levelSongLabel, this, menu_selector(AIAutoLayoutEditor::onUseLevelSong)
@@ -193,7 +197,11 @@ class $modify(AIAutoLayoutEditor, EditorUI) {
 
     void onUseLevelSong(CCObject*) {
         Mod::get()->setSavedValue("music-file-path", std::string{});
+#if defined(GEODE_IS_ANDROID)
+        showMessage("AI Auto Layout", "MP3 quitado. Se usará el BPM manual configurado.");
+#else
         showMessage("AI Auto Layout", "Se usará la canción configurada en el nivel actual.");
+#endif
     }
 
     void onPickMP3(CCObject*) {
