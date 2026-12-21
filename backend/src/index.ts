@@ -57,55 +57,55 @@ const cors = {
 };
 
 const schema = {
-  type: "OBJECT",
+  type: "object",
   properties: {
-    request_id: { type: "STRING" },
+    request_id: { type: "string" },
     variants: {
-      type: "ARRAY",
+      type: "array",
       minItems: 3,
       maxItems: 3,
       items: {
-        type: "OBJECT",
+        type: "object",
         properties: {
-          schema: { type: "STRING", enum: ["gd-gameplay-layout-v1"] },
-          variant_id: { type: "STRING" },
-          title: { type: "STRING" },
-          duration_ms: { type: "INTEGER" },
-          difficulty: { type: "STRING", enum: ["Easy", "Normal", "Hard", "Harder", "Insane", "EasyDemon", "MediumDemon", "HardDemon", "InsaneDemon", "ExtremeDemon"] },
+          schema: { type: "string", enum: ["gd-gameplay-layout-v1"] },
+          variant_id: { type: "string" },
+          title: { type: "string" },
+          duration_ms: { type: "integer" },
+          difficulty: { type: "string", enum: ["Easy", "Normal", "Hard", "Harder", "Insane", "EasyDemon", "MediumDemon", "HardDemon", "InsaneDemon", "ExtremeDemon"] },
           sections: {
-            type: "ARRAY",
+            type: "array",
             items: {
-              type: "OBJECT",
+              type: "object",
               properties: {
-                id: { type: "STRING" }, start_ms: { type: "INTEGER" }, end_ms: { type: "INTEGER" },
-                mode: { type: "STRING", enum: ["Cube", "Ship", "Wave", "Ball", "UFO", "Robot", "Spider", "Mixed"] },
-                intensity: { type: "NUMBER" }
+                id: { type: "string" }, start_ms: { type: "integer" }, end_ms: { type: "integer" },
+                mode: { type: "string", enum: ["Cube", "Ship", "Wave", "Ball", "UFO", "Robot", "Spider", "Mixed"] },
+                intensity: { type: "number" }
               },
               required: ["id", "start_ms", "end_ms", "mode", "intensity"]
             }
           },
           objects: {
-            type: "ARRAY",
+            type: "array",
             items: {
-              type: "OBJECT",
+              type: "object",
               properties: {
-                id: { type: "STRING" },
-                kind: { type: "STRING", enum: ["Block", "Platform", "Spike", "Portal", "Orb", "Pad"] },
-                editor_object_id: { type: "INTEGER" },
-                x: { type: "NUMBER" }, y: { type: "NUMBER" }, time_ms: { type: "INTEGER" },
-                section_id: { type: "STRING" }, rotation_degrees: { type: "NUMBER" }, scale: { type: "NUMBER" }
+                id: { type: "string" },
+                kind: { type: "string", enum: ["Block", "Platform", "Spike", "Portal", "Orb", "Pad"] },
+                editor_object_id: { type: "integer" },
+                x: { type: "number" }, y: { type: "number" }, time_ms: { type: "integer" },
+                section_id: { type: "string" }, rotation_degrees: { type: "number" }, scale: { type: "number" }
               },
               required: ["id", "kind", "editor_object_id", "x", "y", "time_ms", "section_id", "rotation_degrees", "scale"]
             }
           },
           sync: {
-            type: "OBJECT",
+            type: "object",
             properties: {
-              bpm: { type: "NUMBER" }, beat_offset_ms: { type: "INTEGER" },
-              beat_markers_ms: { type: "ARRAY", items: { type: "INTEGER" } },
-              half_beat_markers_ms: { type: "ARRAY", items: { type: "INTEGER" } },
-              drop_markers_ms: { type: "ARRAY", items: { type: "INTEGER" } },
-              pause_markers_ms: { type: "ARRAY", items: { type: "INTEGER" } }
+              bpm: { type: "number" }, beat_offset_ms: { type: "integer" },
+              beat_markers_ms: { type: "array", items: { type: "integer" } },
+              half_beat_markers_ms: { type: "array", items: { type: "integer" } },
+              drop_markers_ms: { type: "array", items: { type: "integer" } },
+              pause_markers_ms: { type: "array", items: { type: "integer" } }
             },
             required: ["beat_offset_ms", "beat_markers_ms", "half_beat_markers_ms", "drop_markers_ms", "pause_markers_ms"]
           }
@@ -189,7 +189,7 @@ export default {
           model: "gemini-3.8-flash",
           system_instruction: systemPrompt,
           input,
-          response_format: schema,
+          response_format: { type: "text", mime_type: "application/json", schema },
           generation_config: {
             temperature: 0.75,
             max_output_tokens: 16000
