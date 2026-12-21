@@ -3,7 +3,7 @@
   "gd": { "android": "2.2091" },
   "id": "owenpro2016.ai-auto-layout",
   "name": "AI Auto Layout",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "developer": "owenpro2016-cmyk",
   "description": "Generate three complete gameplay-only Geometry Dash layouts with online AI.",
   "links": {
@@ -48,7 +48,7 @@
     "music-source": {
       "type": "string",
       "name": "Music analysis source",
-      "description": "selected-level or imported-mp3. Audio analysis will be implemented in a later milestone.",
+      "description": "selected-level or imported-mp3. Audio analysis is planned for v0.6.",
       "default": "selected-level"
     }
   }
