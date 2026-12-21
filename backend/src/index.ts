@@ -126,7 +126,7 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
     const requestUrl = new URL(request.url);
     if (request.method === "GET" && requestUrl.pathname === "/health") {
-      return json({ ok: true, service: "AI Auto Layout API", model: "gemini-3.8-flash" });
+      return json({ ok: true, service: "AI Auto Layout API", model: "gemini-3.8-flash", api: "Interactions API", test: true });
     }
     if (request.method !== "POST") return json({ ok: false, message: "Método no permitido." }, 405);
 
@@ -169,21 +169,30 @@ export default {
 
     let upstream: Response;
     try {
-      const parts: any[] = [{ text: JSON.stringify(userPrompt) }];
+      const input: any[] = [
+        { type: "text", text: JSON.stringify(userPrompt) }
+      ];
       if (body.audio_base64) {
-        parts.push({ inline_data: { mime_type: "audio/mpeg", data: body.audio_base64 } });
+        input.push({
+          type: "audio",
+          data: body.audio_base64,
+          mime_type: "audio/mp3"
+        });
       }
-      upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+      upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": env.GEMINI_API_KEY
+        },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: "user", parts }],
-          generationConfig: {
+          model: "gemini-3.8-flash",
+          system_instruction: systemPrompt,
+          input,
+          response_format: schema,
+          generation_config: {
             temperature: 0.75,
-            responseMimeType: "application/json",
-            responseJsonSchema: schema,
-            maxOutputTokens: 16000
+            max_output_tokens: 16000
           }
         })
       });
@@ -210,7 +219,16 @@ export default {
 
     try {
       const result: any = await upstream.json();
-      const responseText = result.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("");
+      const responseText = typeof result.output_text === "string"
+        ? result.output_text
+        : Array.isArray(result.steps)
+          ? result.steps
+              .filter((step: any) => step.type === "model_output" && Array.isArray(step.content))
+              .flatMap((step: any) => step.content)
+              .filter((item: any) => item.type === "text" && typeof item.text === "string")
+              .map((item: any) => item.text)
+              .join("\\n")
+          : "";
       const generated = JSON.parse(responseText || "{}");
       if (!Array.isArray(generated.variants) || generated.variants.length !== 3) throw new Error("expected exactly three variants");
       generated.request_id = generated.request_id || crypto.randomUUID();
