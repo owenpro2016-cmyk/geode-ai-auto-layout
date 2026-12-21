@@ -123,7 +123,7 @@ void LayoutChooserPopup::onInsert(CCObject*) {
     if (!m_preview) return;
     auto const& layout = m_layouts.variants[m_index];
 
-    createQuickPopup(
+    geode::createQuickPopup(
         "Confirmar inserción",
         fmt::format("Vas a insertar {} objetos del layout '{}'. El contenido actual no se borrará. La acción se agregará al historial de deshacer. ¿Continuar?",
             layout.objects.size(), layout.title),
