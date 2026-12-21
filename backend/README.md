@@ -22,7 +22,10 @@ POST JSON:
   "difficulty": "Insane",
   "mode": "Mixed",
   "duration_seconds": 60,
-  "music": { "bpm": 128, "beat_offset_ms": 0, "beat_markers_ms": [0, 469, 938], "half_beat_markers_ms": [234, 703], "drop_markers_ms": [], "pause_markers_ms": [] }
+  "music": { "bpm": 128, "beat_offset_ms": 0, "beat_markers_ms": [0, 469, 938], "half_beat_markers_ms": [234, 703], "drop_markers_ms": [], "pause_markers_ms": [] },
+  "audio_mime_type": "audio/mpeg",
+  "audio_base64": "..."
+
 }
 ```
 
@@ -32,4 +35,4 @@ The successful response contains exactly three complete layout documents. A quot
 
 - Do not commit `GEMINI_API_KEY`, .env files, or provider credentials.
 - A quota is enforced per installation ID, not a verified human account. Reinstalling/clearing local data can create a new ID; stronger account-level enforcement would require a sign-in system.
-- This backend accepts optional precomputed music metadata. The current mod can build a beat grid from a manually entered BPM and offset. Automatic analysis of the selected level song and imported MP3 is not implemented yet.
+- This backend accepts optional precomputed music metadata and an optional base64 MP3 (audio/mpeg, maximum 12 MB before encoding). When audio is attached, Gemini receives the audio inline and is instructed to estimate BPM, beat/half-beat markers, drops and pauses from what it hears. The current Android mod uses the MP3 picker for audio input; it also supports a manually entered BPM/offset grid when no audio is attached. Verify the generated beat analysis against the source track before relying on it.
