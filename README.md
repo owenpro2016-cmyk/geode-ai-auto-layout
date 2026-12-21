@@ -1,28 +1,30 @@
 # AI Auto Layout
 
-A standalone Geode mod project for Geometry Dash 2.2091 (Android arm64).
+Standalone Geode mod project for Geometry Dash 2.2091 (Android arm64).
 
-## Goal
+## Release policy
 
-Generate **three complete, independent gameplay-only layouts** from one natural-language request. The player can test all three and choose one. The mod must never silently overwrite the editor level.
+Versions 0.1–0.5 are development milestones and are **not for user testing**. Version 0.6 is the planned first user-test release with online AI generation, provided its Android64 build and acceptance checks pass.
 
-The request includes a description, target difficulty, game mode, duration, and music source (selected level or imported MP3).
+## Current milestone: v0.2 — Layout data model
 
-## Current status
+The project now defines typed C++ structures for:
+- Three independent layout candidates.
+- Gameplay sections and all supported game modes.
+- Gameplay object categories: blocks, platforms, spikes, portals, orbs and pads.
+- Duration, difficulty and music timing metadata.
 
-This is the initial Geode integration and HTTPS request scaffold, not yet a finished generator. Still required:
-- A deployed AI backend with provider credentials stored server-side.
-- Music loading and beat/intensity analysis.
-- Structured response parsing and strict validation.
-- Three playable previews and user selection.
-- Safe insertion of only the selected layout into the editor.
+The data model is deliberately separate from Geode editor mutation. No generated content is inserted into a level at this stage.
 
-Never put an AI provider API key inside the mod or this public repository.
+## Roadmap
 
-## Backend contract
+- v0.1: project and editor foundation.
+- v0.2: typed layout data model.
+- v0.3: strict validation.
+- v0.4: conversion to Geometry Dash editor objects.
+- v0.5: three full previews, playtesting and explicit selection.
+- v0.6: online AI generation and music-aware timing.
 
-The mod sends a JSON request using schema identifier `ai-auto-layout-v1` to a configurable HTTPS endpoint. The backend should return three complete layout objects with stable object IDs, positions, gameplay sections, and beat/timestamp metadata.
+See [ROADMAP.md](ROADMAP.md), [docs/layout-format.md](docs/layout-format.md), and [docs/acceptance-checklist.md](docs/acceptance-checklist.md).
 
-## Build
-
-Requires the Geode SDK. GitHub Actions builds the Android64 target using `geode-sdk/build-geode-mod`.
+Never put AI provider API keys inside this public repository or the mod. Credentials belong on the HTTPS backend.
