@@ -4,6 +4,9 @@
 #include <Geode/utils/file.hpp>
 #include <Geode/utils/base64.hpp>
 #include <Geode/ui/BasedButtonSprite.hpp>
+#include <Geode/ui/Popup.hpp>
+#include <Geode/ui/TextInput.hpp>
+#include <functional>
 
 #include "AIAutoLayout/LayoutJson.hpp"
 #include "AIAutoLayout/LayoutChooserPopup.hpp"
@@ -16,6 +19,150 @@
 #include <string>
 
 using namespace geode::prelude;
+
+
+class AIGeneratorPopup : public geode::Popup {
+public:
+    using GenerateCallback = std::function<void(std::string const&, std::string const&)>;
+
+    static AIGeneratorPopup* create(
+        std::string const& prompt,
+        std::string const& mode,
+        GenerateCallback callback
+    ) {
+        auto ret = new AIGeneratorPopup();
+        if (ret && ret->init(prompt, mode, std::move(callback))) {
+            ret->autorelease();
+            return ret;
+        }
+        CC_SAFE_DELETE(ret);
+        return nullptr;
+    }
+
+protected:
+    bool init(
+        std::string const& prompt,
+        std::string const& mode,
+        GenerateCallback callback
+    ) {
+        if (!geode::Popup::init(430.f, 285.f, "GJ_square01.png")) return false;
+        m_callback = std::move(callback);
+        m_mode = mode.empty() ? "Mixed" : mode;
+        this->setTitle("AI Auto Layout");
+
+        auto size = m_mainLayer->getContentSize();
+
+        auto subtitle = CCLabelBMFont::create(
+            "Describe el layout que quieres crear", "bigFont.fnt"
+        );
+        subtitle->setScale(0.43f);
+        subtitle->setColor(ccc3(205, 190, 255));
+        subtitle->setPosition({size.width / 2.f, size.height - 55.f});
+        m_mainLayer->addChild(subtitle);
+
+        auto promptLabel = CCLabelBMFont::create(
+            "¿Qué quieres que construya la IA?", "goldFont.fnt"
+        );
+        promptLabel->setScale(0.48f);
+        promptLabel->setPosition({size.width / 2.f, size.height - 82.f});
+        m_mainLayer->addChild(promptLabel);
+
+        m_promptInput = geode::TextInput::createMultiline(
+            {370.f, 76.f},
+            "Ej: Un layout de Wave con cambios de velocidad y sincronización...",
+            "chatFont.fnt"
+        );
+        if (!m_promptInput) return false;
+        m_promptInput->setPosition({size.width / 2.f, size.height - 137.f});
+        m_promptInput->setFontScale(0.55f);
+        m_promptInput->setMaxCharCount(1200);
+        m_promptInput->setCommonFilter(geode::CommonFilter::Text);
+        m_promptInput->setWrap(true);
+        m_promptInput->setString(prompt);
+        m_mainLayer->addChild(m_promptInput, 5);
+
+        m_modeLabel = CCLabelBMFont::create("", "bigFont.fnt");
+        m_modeLabel->setScale(0.42f);
+        m_modeLabel->setColor(ccc3(190, 170, 255));
+        m_modeLabel->setPosition({size.width / 2.f, 91.f});
+        m_mainLayer->addChild(m_modeLabel);
+        this->refreshModeLabel();
+
+        auto modes = CCMenu::create();
+        modes->setPosition({size.width / 2.f, 61.f});
+        m_mainLayer->addChild(modes);
+
+        char const* modeNames[] = {"Cube", "Ship", "Wave", "Mixed"};
+        for (int i = 0; i < 4; ++i) {
+            auto sprite = ButtonSprite::create(
+                modeNames[i], "bigFont.fnt", "GJ_button_04.png", 0.62f
+            );
+            auto item = CCMenuItemSpriteExtra::create(
+                sprite, this, menu_selector(AIGeneratorPopup::onMode)
+            );
+            item->setTag(i);
+            item->setPosition({-126.f + i * 84.f, 0.f});
+            modes->addChild(item);
+        }
+
+        auto actions = CCMenu::create();
+        actions->setPosition({size.width / 2.f, 24.f});
+        m_mainLayer->addChild(actions);
+
+        auto generateSprite = ButtonSprite::create(
+            "Generar 3 layouts", "bigFont.fnt", "GJ_button_01.png", 0.85f
+        );
+        auto generate = CCMenuItemSpriteExtra::create(
+            generateSprite, this, menu_selector(AIGeneratorPopup::onGenerate)
+        );
+        actions->addChild(generate);
+
+        return true;
+    }
+
+    void refreshModeLabel() {
+        auto text = fmt::format("Modo de juego: {}", m_mode);
+        m_modeLabel->setString(text.c_str());
+    }
+
+    void onMode(CCObject* sender) {
+        auto tag = static_cast<CCNode*>(sender)->getTag();
+        static constexpr char const* modes[] = {"Cube", "Ship", "Wave", "Mixed"};
+        if (tag < 0 || tag > 3) return;
+        m_mode = modes[tag];
+        this->refreshModeLabel();
+    }
+
+    void onGenerate(CCObject*) {
+        auto prompt = m_promptInput ? m_promptInput->getString() : "";
+        if (prompt.empty()) {
+            FLAlertLayer::create(
+                "AI Auto Layout",
+                "Escribe una descripción antes de generar.",
+                "OK"
+            )->show();
+            return;
+        }
+        if (prompt.size() > 1200) {
+            FLAlertLayer::create(
+                "AI Auto Layout",
+                "La descripción no puede superar los 1200 caracteres.",
+                "OK"
+            )->show();
+            return;
+        }
+        auto callback = m_callback;
+        auto mode = m_mode;
+        this->onClose(nullptr);
+        if (callback) callback(prompt, mode);
+    }
+
+private:
+    geode::TextInput* m_promptInput = nullptr;
+    CCLabelBMFont* m_modeLabel = nullptr;
+    std::string m_mode = "Mixed";
+    GenerateCallback m_callback;
+};
 
 namespace {
     constexpr char kDailyLimitMessage[] =
@@ -40,7 +187,7 @@ namespace {
         FLAlertLayer::create(title, message, "OK")->show();
     }
 
-    void startGeneration() {
+    void startGeneration(std::string const& prompt, std::string const& mode) {
         auto mod = Mod::get();
         auto endpoint = mod->getSettingValue<std::string>("api-endpoint");
         if (endpoint.empty()) endpoint = kDefaultEndpoint;
@@ -50,7 +197,6 @@ namespace {
             return;
         }
 
-        auto prompt = mod->getSettingValue<std::string>("prompt");
         if (prompt.empty() || prompt.size() > 1200) {
             showMessage("AI Auto Layout", "La descripción debe tener entre 1 y 1200 caracteres.");
             return;
@@ -60,7 +206,7 @@ namespace {
         body["client_id"] = getInstallationId();
         body["prompt"] = prompt;
         body["difficulty"] = mod->getSettingValue<std::string>("difficulty");
-        body["mode"] = mod->getSettingValue<std::string>("gamemode");
+        body["mode"] = mode;
         body["duration_seconds"] = mod->getSettingValue<int>("duration-seconds");
         auto bpm = mod->getSettingValue<int>("music-bpm");
         if (bpm >= 20 && bpm <= 400) {
@@ -250,7 +396,17 @@ class $modify(AIAutoLayoutEditor, EditorUI) {
 
     void onOpenAIGenerator(CCObject*) {
         setBubbleExpanded(false);
-        startGeneration();
+        auto mod = Mod::get();
+        auto prompt = mod->getSettingValue<std::string>("prompt");
+        auto mode = mod->getSettingValue<std::string>("gamemode");
+        auto popup = AIGeneratorPopup::create(
+            prompt, mode,
+            [](std::string const& description, std::string const& selectedMode) {
+                startGeneration(description, selectedMode);
+            }
+        );
+        if (popup) popup->show();
+        else showMessage("AI Auto Layout", "No se pudo abrir el menú de generación.");
     }
 
     void onUseLevelSong(CCObject*) {
