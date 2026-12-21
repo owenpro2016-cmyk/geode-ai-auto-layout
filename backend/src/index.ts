@@ -124,6 +124,10 @@ function json(data: unknown, status = 200): Response {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+    const requestUrl = new URL(request.url);
+    if (request.method === "GET" && requestUrl.pathname === "/health") {
+      return json({ ok: true, service: "AI Auto Layout API", model: "gemini-3.8-flash" });
+    }
     if (request.method !== "POST") return json({ ok: false, message: "Método no permitido." }, 405);
 
     let body: { client_id?: string; prompt?: string; difficulty?: string; mode?: string; duration_seconds?: number; music?: unknown; audio_base64?: string; audio_mime_type?: string };
@@ -190,10 +194,18 @@ export default {
 
     if (!upstream.ok) {
       await stub.fetch("https://quota.local/refund", { method: "POST" });
+      const errorText = await upstream.text();
+      let providerMessage = "Google no proporcionó detalles.";
+      try {
+        const providerError = JSON.parse(errorText);
+        providerMessage = providerError?.error?.message || providerMessage;
+      } catch {}
+      providerMessage = String(providerMessage).replace(/[\\r\\n]+/g, " ").slice(0, 260);
       if (upstream.status === 429) {
-        return json({ ok: false, code: "AI_BUSY", message: "El servicio de IA está ocupado. Inténtalo más tarde." }, 503);
+        return json({ ok: false, code: "AI_BUSY", message: `Gemini está ocupado (HTTP 429). ${providerMessage}` }, 503);
       }
-      return json({ ok: false, code: "AI_ERROR", message: "No se pudo generar el layout. Inténtalo de nuevo más tarde." }, 502);
+      console.error("Gemini request failed", upstream.status, providerMessage);
+      return json({ ok: false, code: "AI_ERROR", message: `Gemini rechazó la solicitud (HTTP ${upstream.status}). ${providerMessage}` }, 502);
     }
 
     try {
