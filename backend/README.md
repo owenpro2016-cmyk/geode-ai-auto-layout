@@ -10,7 +10,7 @@ Cloudflare Worker backend for the Geode mod. Gemini credentials stay in Worker s
 4. Deploy with `wrangler deploy`.
 5. Copy the deployed HTTPS URL into the mod's **Generation service URL** setting.
 
-The Durable Object stores a per-installation daily counter. The default quota is 3 successful generation attempts per day; change `DAILY_LIMIT` in `wrangler.toml` if needed. The counter uses the UTC calendar day. Provider errors refund the reservation and are not shown as a daily-quota error.
+The Durable Object stores a per-installation daily counter. The default quota is 3 successful generation requests per day; change `DAILY_LIMIT` in `wrangler.toml` if needed. The counter resets at midnight in the Nayarit time zone (America/Bahia_Banderas). Provider errors and invalid model output refund the reservation and are not shown as a daily-quota error.
 
 ## API
 
@@ -22,7 +22,7 @@ POST JSON:
   "difficulty": "Insane",
   "mode": "Mixed",
   "duration_seconds": 60,
-  "music": null
+  "music": { "bpm": 128, "beat_offset_ms": 0, "beat_markers_ms": [0, 469, 938], "half_beat_markers_ms": [234, 703], "drop_markers_ms": [], "pause_markers_ms": [] }
 }
 ```
 
@@ -32,4 +32,4 @@ The successful response contains exactly three complete layout documents. A quot
 
 - Do not commit `GEMINI_API_KEY`, .env files, or provider credentials.
 - A quota is enforced per installation ID, not a verified human account. Reinstalling/clearing local data can create a new ID; stronger account-level enforcement would require a sign-in system.
-- This backend currently accepts optional precomputed music metadata. Audio-file picking and real audio analysis are a separate unfinished part of v0.6.
+- This backend accepts optional precomputed music metadata. The current mod can build a beat grid from a manually entered BPM and offset. Automatic analysis of the selected level song and imported MP3 is not implemented yet.
