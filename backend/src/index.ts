@@ -22,7 +22,7 @@ export class DailyQuota {
     if (url.pathname !== "/consume" || request.method !== "POST") {
       return new Response("Not found", { status: 404 });
     }
-    const { limit } = await request.json<{ limit: number }>();
+    const { limit } = await request.json() as { limit: number };
     return this.state.blockConcurrencyWhile(async () => {
       const today = mexicoDayKey();
       const record = await this.state.storage.get<{ day: string; count: number }>("usage");
