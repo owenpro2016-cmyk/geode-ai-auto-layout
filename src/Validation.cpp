@@ -76,7 +76,7 @@ void validateOne(LayoutDocument const& layout, ValidationResult& result) {
         if (section.id.empty() || !sectionIds.insert(section.id).second)
             addIssue(result, "section.id", "Section IDs must be non-empty and unique.", variant, section.id);
         if (section.startMs < 0 || section.endMs <= section.startMs ||
-            section.endMs > layout.durationMs || (i > 0 && section.startMs < previousEnd))
+            section.endMs > layout.durationMs || (i > 0 && section.startMs != previousEnd))
             addIssue(result, "section.range", "Sections must be ordered, non-overlapping and inside the layout duration.", variant, section.id);
         if (!validMode(section.mode))
             addIssue(result, "section.mode", "Section uses an unsupported game mode.", variant, section.id);
@@ -89,11 +89,14 @@ void validateOne(LayoutDocument const& layout, ValidationResult& result) {
             addIssue(result, "sections.coverage", "Sections must cover the full layout duration.", variant);
     }
 
-    if (layout.objects.empty())
-        addIssue(result, "objects.empty", "A gameplay layout must contain gameplay objects.", variant);
+    if (layout.objects.empty() || layout.objects.size() > 2500)
+        addIssue(result, "objects.count", "A gameplay layout must contain between 1 and 2500 gameplay objects.", variant);
 
     std::unordered_set<std::string> objectIds;
+    std::vector<GameplayObject const*> timeline;
+    timeline.reserve(layout.objects.size());
     for (auto const& object : layout.objects) {
+        timeline.push_back(&object);
         if (object.id.empty() || !objectIds.insert(object.id).second)
             addIssue(result, "object.id", "Object IDs must be non-empty and unique within a layout.", variant, object.id);
         if (!validKind(object.kind))
@@ -118,6 +121,14 @@ void validateOne(LayoutDocument const& layout, ValidationResult& result) {
         } else if (object.timeMs < section->startMs || object.timeMs > section->endMs) {
             addIssue(result, "object.section.time", "Object timestamp is outside its referenced section.", variant, object.id);
         }
+    }
+
+    std::sort(timeline.begin(), timeline.end(), [](auto a, auto b) { return a->timeMs < b->timeMs; });
+    double previousX = -1.0;
+    for (auto object : timeline) {
+        if (object->x < previousX)
+            addIssue(result, "object.timeline.order", "Object X positions must not move backwards as gameplay time advances.", variant, object->id);
+        previousX = object->x;
     }
 
     if (layout.sync.bpm && (!std::isfinite(*layout.sync.bpm) || *layout.sync.bpm < 20.0 || *layout.sync.bpm > 400.0))
