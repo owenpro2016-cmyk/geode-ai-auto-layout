@@ -98,6 +98,8 @@ void validateOne(LayoutDocument const& layout, ValidationResult& result) {
             addIssue(result, "object.id", "Object IDs must be non-empty and unique within a layout.", variant, object.id);
         if (!validKind(object.kind))
             addIssue(result, "object.kind", "Object kind is not supported.", variant, object.id);
+        if (object.editorObjectId <= 0)
+            addIssue(result, "object.editor-id", "Geometry Dash editor object ID must be positive.", variant, object.id);
         if (!std::isfinite(object.x) || !std::isfinite(object.y) ||
             object.x < -10000.0 || object.x > 100000.0 ||
             object.y < -10000.0 || object.y > 100000.0)
