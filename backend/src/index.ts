@@ -9,12 +9,22 @@ export class DailyQuota {
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === "/refund" && request.method === "POST") {
+      return this.state.blockConcurrencyWhile(async () => {
+        const today = mexicoDayKey();
+        const record = await this.state.storage.get<{ day: string; count: number }>("usage");
+        if (record?.day === today && record.count > 0) {
+          await this.state.storage.put("usage", { day: today, count: record.count - 1 });
+        }
+        return Response.json({ refunded: true });
+      });
+    }
     if (url.pathname !== "/consume" || request.method !== "POST") {
       return new Response("Not found", { status: 404 });
     }
     const { limit } = await request.json<{ limit: number }>();
     return this.state.blockConcurrencyWhile(async () => {
-      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      const today = mexicoDayKey();
       const record = await this.state.storage.get<{ day: string; count: number }>("usage");
       const count = record?.day === today ? record.count : 0;
       if (count >= limit) {
@@ -26,15 +36,17 @@ export class DailyQuota {
     });
   }
 
-  async refund(): Promise<void> {
-    await this.state.blockConcurrencyWhile(async () => {
-      const today = new Date().toISOString().slice(0, 10);
-      const record = await this.state.storage.get<{ day: string; count: number }>("usage");
-      if (record?.day === today && record.count > 0) {
-        await this.state.storage.put("usage", { day: today, count: record.count - 1 });
-      }
-    });
-  }
+}
+
+function mexicoDayKey(): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Mexico_City",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+  const part = (type: string) => parts.find(item => item.type === type)?.value || "00";
+  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
 const cors = {
@@ -176,18 +188,77 @@ export default {
 
     try {
       const result: any = await upstream.json();
-      const text = result.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("");
-      const generated = JSON.parse(text || "{}");
-      if (!Array.isArray(generated.variants) || generated.variants.length !== 3) throw new Error("bad response");
+      const responseText = result.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("");
+      const generated = JSON.parse(responseText || "{}");
+      if (!Array.isArray(generated.variants) || generated.variants.length !== 3) throw new Error("expected exactly three variants");
       generated.request_id = generated.request_id || crypto.randomUUID();
+
+      const modes = new Set(["Cube", "Ship", "Wave", "Ball", "UFO", "Robot", "Spider", "Mixed"]);
+      const kinds = new Set(["Block", "Platform", "Spike", "Portal", "Orb", "Pad"]);
+      const difficulties = new Set(["Easy", "Normal", "Hard", "Harder", "Insane", "EasyDemon", "MediumDemon", "HardDemon", "InsaneDemon", "ExtremeDemon"]);
+      const variantIds = new Set<string>();
+      const signatures = new Set<string>();
+
       for (const layout of generated.variants) {
-        if (!Array.isArray(layout.sections) || !layout.sections.length || !Array.isArray(layout.objects) || !layout.objects.length) throw new Error("incomplete layout");
-        if (layout.duration_ms !== duration * 1000) throw new Error("wrong duration");
+        if (layout.schema !== "gd-gameplay-layout-v1" || typeof layout.variant_id !== "string" || !layout.variant_id || variantIds.has(layout.variant_id)) throw new Error("invalid or duplicate variant id");
+        variantIds.add(layout.variant_id);
+        if (!layout.title || !difficulties.has(layout.difficulty) || layout.duration_ms !== duration * 1000) throw new Error("invalid layout metadata");
+        if (!Array.isArray(layout.sections) || layout.sections.length < 1 || layout.sections.length > 24) throw new Error("invalid sections");
+        if (!Array.isArray(layout.objects) || layout.objects.length < 10 || layout.objects.length > 2500) throw new Error("invalid object count");
+
+        let expectedStart = 0;
+        const sectionMap = new Map<string, any>();
+        for (const section of layout.sections) {
+          if (!section.id || sectionMap.has(section.id) || !modes.has(section.mode) ||
+              !Number.isInteger(section.start_ms) || !Number.isInteger(section.end_ms) ||
+              section.start_ms !== expectedStart || section.end_ms <= section.start_ms ||
+              !Number.isFinite(section.intensity) || section.intensity < 0 || section.intensity > 1) {
+            throw new Error("sections must be contiguous, ordered and valid");
+          }
+          sectionMap.set(section.id, section);
+          expectedStart = section.end_ms;
+        }
+        if (expectedStart !== layout.duration_ms) throw new Error("sections do not cover the full duration");
+
+        const objectIds = new Set<string>();
+        const signatureParts: string[] = [];
+        for (const object of layout.objects) {
+          const section = sectionMap.get(object.section_id);
+          if (!object.id || objectIds.has(object.id) || !kinds.has(object.kind) ||
+              !Number.isInteger(object.editor_object_id) || object.editor_object_id < 1 || object.editor_object_id > 50000 ||
+              !Number.isFinite(object.x) || !Number.isFinite(object.y) ||
+              object.x < 0 || object.x > 100000 || object.y < -1000 || object.y > 10000 ||
+              !Number.isInteger(object.time_ms) || object.time_ms < 0 || object.time_ms > layout.duration_ms ||
+              !section || object.time_ms < section.start_ms || object.time_ms > section.end_ms ||
+              !Number.isFinite(object.rotation_degrees) || Math.abs(object.rotation_degrees) > 36000 ||
+              !Number.isFinite(object.scale) || object.scale < 0.1 || object.scale > 4) {
+            throw new Error("invalid gameplay object or section reference");
+          }
+          objectIds.add(object.id);
+          signatureParts.push(`${object.editor_object_id}:${Math.round(object.x)}:${Math.round(object.y)}`);
+        }
+
+        const sync = layout.sync;
+        if (!sync || !Number.isInteger(sync.beat_offset_ms) ||
+            Math.abs(sync.beat_offset_ms) > layout.duration_ms) throw new Error("invalid music sync data");
+        if (sync.bpm !== undefined && (!Number.isFinite(sync.bpm) || sync.bpm < 20 || sync.bpm > 400)) throw new Error("invalid bpm");
+        for (const key of ["beat_markers_ms", "half_beat_markers_ms", "drop_markers_ms", "pause_markers_ms"]) {
+          const markers = sync[key];
+          if (!Array.isArray(markers)) throw new Error("missing sync markers");
+          let previous = -1;
+          for (const marker of markers) {
+            if (!Number.isInteger(marker) || marker < 0 || marker > layout.duration_ms || marker <= previous) throw new Error("invalid sync marker order");
+            previous = marker;
+          }
+        }
+        signatures.add(signatureParts.join("|"));
       }
+
+      if (signatures.size !== 3) throw new Error("the three candidates must have different gameplay");
       return json({ ok: true, remaining: Math.max(0, limit - quota.used), data: generated });
     } catch {
       await stub.fetch("https://quota.local/refund", { method: "POST" });
-      return json({ ok: false, code: "INVALID_AI_OUTPUT", message: "La IA devolvió un layout incompleto. No se insertó nada; inténtalo otra vez." }, 502);
+      return json({ ok: false, code: "INVALID_AI_OUTPUT", message: "La IA devolvió layouts incompletos o inválidos. No se insertó nada; inténtalo otra vez." }, 502);
     }
   }
 };
