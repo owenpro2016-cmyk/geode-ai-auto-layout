@@ -11,7 +11,8 @@ Geometry Dash 2.2091 Geode mod for Android64. Version 0.6 connects Gemini 3.8 Fl
 - Friendly quota message: "Tu límite diario de layouts se ha acabado. Espera al día siguiente."
 - Provider errors are reported separately and do not consume the daily quota.
 - Generated JSON is parsed into the typed C++ layout model and validated before it can be previewed.
-- Detached previews of the three candidates with previous/next navigation.
+- Detached previews of the three candidates with previous/next navigation and a moving visual timeline marker (not a physics playtest).
+- Optional manual BPM and beat offset settings generate a beat/half-beat grid for Gemini to follow.
 - Candidate preview checks that Geometry Dash can instantiate each object's ID and that its actual object type matches the requested gameplay category.
 - Insertion requires a second explicit confirmation, preserves existing level objects, creates a single undo entry, and removes partial batches if the editor cannot create every requested object.
 
