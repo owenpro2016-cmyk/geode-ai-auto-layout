@@ -82,10 +82,12 @@ namespace {
         }
 
         auto audioPath = mod->getSavedValue<std::string>("music-file-path", "");
+#if !defined(GEODE_IS_ANDROID)
         if (audioPath.empty()) {
             auto editor = LevelEditorLayer::get();
             if (editor && editor->m_level) audioPath = editor->m_level->getAudioFileName();
         }
+#endif
         if (!audioPath.empty()) {
             auto audio = utils::file::readBinary(asp::fs::Path(audioPath));
             if (!audio) {
