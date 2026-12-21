@@ -112,6 +112,9 @@ namespace {
         }
 
         auto request = web::WebRequest();
+        // Gemini can take longer than the default WebRequest timeout, especially with MP3 analysis.
+        // Keep the request alive long enough for the Worker to return its structured response.
+        request.timeout(std::chrono::seconds(180));
         request.header("Content-Type", "application/json");
         request.bodyJSON(body);
 
