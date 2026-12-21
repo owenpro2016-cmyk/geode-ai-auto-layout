@@ -126,13 +126,16 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
     if (request.method !== "POST") return json({ ok: false, message: "Método no permitido." }, 405);
 
-    let body: { client_id?: string; prompt?: string; difficulty?: string; mode?: string; duration_seconds?: number; music?: unknown };
+    let body: { client_id?: string; prompt?: string; difficulty?: string; mode?: string; duration_seconds?: number; music?: unknown; audio_base64?: string; audio_mime_type?: string };
     try { body = await request.json(); } catch { return json({ ok: false, message: "Solicitud inválida." }, 400); }
 
     const clientId = (body.client_id || "").trim();
     const prompt = (body.prompt || "").trim();
     if (!/^[a-zA-Z0-9_-]{16,80}$/.test(clientId) || !prompt || prompt.length > 1200) {
       return json({ ok: false, message: "Falta una descripción válida para generar." }, 400);
+    }
+    if (body.audio_base64 && (body.audio_mime_type !== "audio/mpeg" || body.audio_base64.length > 16_777_216)) {
+      return json({ ok: false, code: "AUDIO_INVALID", message: "El MP3 no es válido o supera el límite de 12 MB." }, 400);
     }
     const duration = Math.max(15, Math.min(180, Number(body.duration_seconds) || 60));
     const limit = Math.max(1, Math.min(20, Number(env.DAILY_LIMIT) || 3));
@@ -153,18 +156,25 @@ export default {
       requested_difficulty: body.difficulty || "Insane",
       requested_mode: body.mode || "Mixed",
       duration_seconds: duration,
-      music_analysis: body.music || null,
-      requirements: "Sincroniza objetos y secciones con beat markers, half beats, drops y pausas cuando haya análisis disponible. No inventes BPM si no se proporcionó audio analizado."
+      manual_music_metadata: body.music || null,
+      audio_attached: Boolean(body.audio_base64),
+      requirements: body.audio_base64
+        ? "Escucha y analiza el MP3 adjunto: estima BPM, offset, beats, half-beats, drops y pausas audibles. Usa ese análisis real para sincronizar los tres layouts. No inventes eventos que no se escuchen."
+        : "Usa la cuadrícula BPM/beat metadata si se proporcionó. Si no hay audio, no inventes BPM, drops ni pausas; deja marcadores vacíos."
     };
 
     let upstream: Response;
     try {
+      const parts: any[] = [{ text: JSON.stringify(userPrompt) }];
+      if (body.audio_base64) {
+        parts.push({ inline_data: { mime_type: "audio/mpeg", data: body.audio_base64 } });
+      }
       upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: "user", parts: [{ text: JSON.stringify(userPrompt) }] }],
+          contents: [{ role: "user", parts }],
           generationConfig: {
             temperature: 0.75,
             responseMimeType: "application/json",
