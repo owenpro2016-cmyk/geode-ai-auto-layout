@@ -10,7 +10,7 @@
 namespace aiauto {
 
 struct EditorConversionResult {
-    std::vector<geode::Ref<GameObject>> objects;
+    cocos2d::CCArray* objects = nullptr;
     std::vector<std::string> errors;
 
     bool valid() const { return errors.empty() && !objects.empty(); }
