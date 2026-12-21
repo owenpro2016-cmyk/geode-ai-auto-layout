@@ -1,0 +1,38 @@
+# Development roadmap
+
+The first five releases are foundation milestones. **Do not install or test versions 0.1–0.5 as playable builds.** They are internal development stages and may contain incomplete editor integration.
+
+## v0.1 — Project foundation
+- Standalone Geode Android64 project.
+- Editor entry point and stable project metadata.
+- No network generation and no editor-level modification.
+
+## v0.2 — Layout data model
+- Typed representation of gameplay objects, sections, timing and game modes.
+- Stable internal identifiers and explicit coordinate units.
+- Unit-testable core independent from Geode UI.
+
+## v0.3 — Validation layer
+- Validate object IDs, coordinates, section ordering and level bounds.
+- Reject malformed or unsafe generated data before it can reach the editor.
+- Enforce exactly three complete, independent variants.
+
+## v0.4 — Level conversion pipeline
+- Convert validated internal layouts to Geometry Dash editor objects.
+- Keep conversion separate from editor insertion.
+- Add round-trip and compatibility checks where the SDK permits.
+
+## v0.5 — Preview and selection foundation
+- Present three full-layout candidates separately.
+- Allow preview/playtest and explicit selection.
+- Prepare a transactional insertion path; never overwrite the current level silently.
+
+## v0.6 — Online AI generation
+- Connect to a real AI backend over HTTPS.
+- Generate three complete layouts from the user's description.
+- Add music-aware generation hooks for BPM, beats, drops, pauses and intensity.
+- Keep provider credentials on the backend, never in the public mod.
+- This is the first version intended for user testing, subject to a successful Android64 build.
+
+## Release rule
+A milestone is not considered complete merely because its source files exist. It must pass a build and the milestone's acceptance checks. If v0.6 is not build-verified, it must not be presented as ready to test.
