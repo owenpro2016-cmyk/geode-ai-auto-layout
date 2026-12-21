@@ -18,6 +18,10 @@ jobs:
         run: |
           g++ -std=c++23 -Wall -Wextra -Werror -Iinclude tests/ValidationTests.cpp src/Validation.cpp src/Layout.cpp -o /tmp/validation-tests
           /tmp/validation-tests
+      - name: Run preview selection regression tests
+        run: |
+          g++ -std=c++23 -Wall -Wextra -Werror -Iinclude tests/PreviewSelectionTests.cpp src/PreviewSelection.cpp src/Validation.cpp src/Layout.cpp -o /tmp/preview-selection-tests
+          /tmp/preview-selection-tests
       - name: Build mod
         id: build
         uses: geode-sdk/build-geode-mod@main
