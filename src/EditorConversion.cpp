@@ -7,6 +7,7 @@ namespace aiauto {
 
 EditorConversionResult createDetachedEditorObjects(LayoutDocument const& layout) {
     EditorConversionResult result;
+    result.objects = cocos2d::CCArray::create();
 
     LayoutSet single;
     single.requestId = "editor-conversion";
@@ -21,7 +22,7 @@ EditorConversionResult createDetachedEditorObjects(LayoutDocument const& layout)
     }
     if (!result.errors.empty()) return result;
 
-    result.objects.reserve(layout.objects.size());
+
     for (auto const& spec : layout.objects) {
         if (spec.editorObjectId <= 0) {
             result.errors.push_back("object " + spec.id + ": missing Geometry Dash editor object ID");
@@ -42,11 +43,11 @@ EditorConversionResult createDetachedEditorObjects(LayoutDocument const& layout)
         object->setScale(static_cast<float>(spec.scale));
 
         // Ref keeps the detached object alive for preview/selection code.
-        result.objects.emplace_back(object);
+        result.objects->addObject(object);
     }
 
     if (!result.errors.empty()) {
-        result.objects.clear();
+        result.objects->removeAllObjects();
     }
     return result;
 }
