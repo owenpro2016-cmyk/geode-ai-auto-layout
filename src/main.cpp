@@ -19,6 +19,8 @@ using namespace geode::prelude;
 namespace {
     constexpr char kDailyLimitMessage[] =
         "Tu límite diario de layouts se ha acabado. Espera al día siguiente.";
+    constexpr char kDefaultEndpoint[] =
+        "https://ai-auto-layout-api.owenpro2016.workers.dev";
 
     std::string getInstallationId() {
         auto mod = Mod::get();
@@ -39,9 +41,11 @@ namespace {
 
     void startGeneration() {
         auto mod = Mod::get();
-        auto endpoint = mod->getSettingValue<std::string>("api-endpoint");
-        if (endpoint.empty() || endpoint.rfind("https://", 0) != 0) {
-            showMessage("AI Auto Layout", "Configura primero la URL HTTPS del servidor de generación en los ajustes del mod.");
+        auto endpoint = mod->getSettingValue<std::string>("api-endpoint", "");
+        if (endpoint.empty()) endpoint = kDefaultEndpoint;
+        while (!endpoint.empty() && endpoint.back() == '/') endpoint.pop_back();
+        if (endpoint.rfind("https://", 0) != 0) {
+            showMessage("AI Auto Layout", "La URL del servidor debe comenzar con https://. Se puede corregir en los ajustes del mod.");
             return;
         }
 
@@ -156,33 +160,40 @@ class $modify(AIAutoLayoutEditor, EditorUI) {
     bool init(LevelEditorLayer* editorLayer) {
         if (!EditorUI::init(editorLayer)) return false;
 
-        auto label = CCLabelBMFont::create("AI", "bigFont.fnt");
-        label->setScale(0.55f);
-        auto button = CCMenuItemSpriteExtra::create(
-            label, this, menu_selector(AIAutoLayoutEditor::onOpenAIGenerator)
-        );
+        auto makeBubble = [](char const* caption, CCObject* target, SEL_MenuHandler selector) {
+            auto background = CCSprite::createWithSpriteFrameName("GJ_button_04.png");
+            if (!background) background = CCSprite::createWithSpriteFrameName("GJ_button_01.png");
+            if (background) background->setScale(0.58f);
+            auto label = CCLabelBMFont::create(caption, "bigFont.fnt");
+            label->setScale(0.43f);
+            auto item = CCMenuItemSpriteExtra::create(background, target, selector);
+            if (item) {
+                label->setPosition({background->getContentSize().width / 2.f, background->getContentSize().height / 2.f});
+                item->addChild(label, 5);
+                auto floatMotion = CCRepeatForever::create(CCSequence::create(
+                    CCMoveBy::create(1.15f, {0.f, 3.5f}),
+                    CCMoveBy::create(1.15f, {0.f, -3.5f}),
+                    nullptr
+                ));
+                item->runAction(floatMotion);
+            }
+            return item;
+        };
+        auto button = makeBubble("AI", this, menu_selector(AIAutoLayoutEditor::onOpenAIGenerator));
 
         auto menu = CCMenu::create();
         menu->addChild(button);
         button->setPosition({34.f, 255.f});
 
-        auto musicLabel = CCLabelBMFont::create("MP3", "bigFont.fnt");
-        musicLabel->setScale(0.42f);
-        auto musicButton = CCMenuItemSpriteExtra::create(
-            musicLabel, this, menu_selector(AIAutoLayoutEditor::onPickMP3)
-        );
+        auto musicButton = makeBubble("MP3", this, menu_selector(AIAutoLayoutEditor::onPickMP3));
         musicButton->setPosition({82.f, 255.f});
         menu->addChild(musicButton);
 
 #if defined(GEODE_IS_ANDROID)
-        auto levelSongLabel = CCLabelBMFont::create("BPM", "bigFont.fnt");
+        auto levelSongButton = makeBubble("BPM", this, menu_selector(AIAutoLayoutEditor::onUseLevelSong));
 #else
-        auto levelSongLabel = CCLabelBMFont::create("LEVEL", "bigFont.fnt");
+        auto levelSongButton = makeBubble("LEVEL", this, menu_selector(AIAutoLayoutEditor::onUseLevelSong));
 #endif
-        levelSongLabel->setScale(0.32f);
-        auto levelSongButton = CCMenuItemSpriteExtra::create(
-            levelSongLabel, this, menu_selector(AIAutoLayoutEditor::onUseLevelSong)
-        );
         levelSongButton->setPosition({135.f, 255.f});
         menu->addChild(levelSongButton);
 
