@@ -19,5 +19,6 @@ private:
     cocos2d::CCNode* m_preview = nullptr;
     cocos2d::CCLabelBMFont* m_info = nullptr;
     cocos2d::CCMenu* m_controls = nullptr;
+    cocos2d::CCMenuItem* m_insertButton = nullptr;
 };
 }
