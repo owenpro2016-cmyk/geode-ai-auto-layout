@@ -13,7 +13,7 @@ struct EditorConversionResult {
     cocos2d::CCArray* objects = nullptr;
     std::vector<std::string> errors;
 
-    bool valid() const { return errors.empty() && !objects.empty(); }
+    bool valid() const { return errors.empty() && objects != nullptr; }
 };
 
 // Creates detached GameObject instances only. It never adds them to an editor layer.
