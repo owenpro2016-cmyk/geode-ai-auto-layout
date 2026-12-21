@@ -34,6 +34,7 @@ struct GameplaySection {
 struct GameplayObject {
     std::string id;
     GameplayObjectKind kind = GameplayObjectKind::Block;
+    int editorObjectId = 0;
     double x = 0.0;
     double y = 0.0;
     std::int64_t timeMs = 0;
