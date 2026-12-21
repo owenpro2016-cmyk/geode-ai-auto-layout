@@ -81,6 +81,25 @@ namespace {
             body["music"] = nullptr;
         }
 
+        auto audioPath = mod->getSavedValue<std::string>("music-file-path", "");
+        if (!audioPath.empty()) {
+            auto audio = utils::file::readBinary(asp::fs::Path(audioPath));
+            if (!audio) {
+                showMessage("AI Auto Layout", "No se pudo leer el MP3 seleccionado. Vuelve a elegir el archivo.");
+                return;
+            }
+            auto const& bytes = audio.unwrap();
+            if (bytes.empty() || bytes.size() > 12 * 1024 * 1024) {
+                showMessage("AI Auto Layout", "El MP3 debe pesar como máximo 12 MB.");
+                return;
+            }
+            body["audio_mime_type"] = "audio/mpeg";
+            body["audio_base64"] = utils::base64::encode(
+                std::span<std::uint8_t const>(bytes.data(), bytes.size()),
+                utils::base64::Base64Variant::Normal
+            );
+        }
+
         auto request = web::WebRequest();
         request.header("Content-Type", "application/json");
         request.bodyJSON(body);
