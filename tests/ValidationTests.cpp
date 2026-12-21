@@ -11,7 +11,7 @@ static LayoutDocument makeLayout(char const* id) {
     layout.title = id;
     layout.durationMs = 10000;
     layout.sections.push_back({"section-1", 0, 10000, GameMode::Cube, 0.5});
-    layout.objects.push_back({"object-1", GameplayObjectKind::Spike, 120.5, 90.25, 500,
+    layout.objects.push_back({"object-1", GameplayObjectKind::Spike, 8, 120.5, 90.25, 500,
                                "section-1", 0.0, 1.0});
     layout.sync.bpm = 120.0;
     layout.sync.beatMarkersMs = {0, 500, 1000, 1500};
@@ -38,6 +38,10 @@ int main() {
 
     bad = good;
     bad.variants[2].sync.bpm = 900.0;
+    assert(!validateLayoutSet(bad).valid);
+
+    bad = good;
+    bad.variants[0].objects[0].editorObjectId = 0;
     assert(!validateLayoutSet(bad).valid);
 
     return 0;
