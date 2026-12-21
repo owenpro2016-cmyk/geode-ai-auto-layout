@@ -1,10 +1,11 @@
 # Milestone acceptance checklist
 
-- [ ] v0.1: Android64 project metadata and editor entry point are in place.
-- [ ] v0.1: opening the editor does not send network requests or change the level.
-- [ ] v0.2: data model represents all required gameplay modes, sections, objects and sync metadata.
-- [ ] v0.2: three candidates can be represented independently.
-- [ ] v0.3: malformed IDs, invalid numbers, bad references and out-of-bounds data are rejected.
+- [x] v0.1: Android64 project metadata and editor entry point are in place.
+- [x] v0.1: opening the editor does not send network requests or change the level.
+- [x] v0.2: data model represents all required gameplay modes, sections, objects and sync metadata.
+- [x] v0.2: three candidates can be represented independently.
+- [x] v0.3: malformed IDs, invalid numbers, bad references and out-of-bounds data are rejected by the validator.
+- [ ] v0.3: regression tests and Android64 build both pass in CI.
 - [ ] v0.4: validated objects can be converted to editor objects without inserting them.
 - [ ] v0.5: three complete candidates can be previewed and one explicitly selected.
 - [ ] v0.5: insertion requires confirmation and does not silently replace existing content.
