@@ -40,7 +40,7 @@ export class DailyQuota {
 
 function mexicoDayKey(): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Mexico_City",
+    timeZone: "America/Bahia_Banderas",
     year: "numeric",
     month: "2-digit",
     day: "2-digit"
@@ -146,7 +146,7 @@ export default {
       return json({ ok: false, code: "DAILY_LIMIT", message: "Tu límite diario de layouts se ha acabado. Espera al día siguiente.", limit: quota.limit, used: quota.used }, 429);
     }
 
-    const systemPrompt = `Eres un diseñador experto de niveles de Geometry Dash. Devuelve EXACTAMENTE tres layouts completos e independientes, solo gameplay: bloques, plataformas, pinchos, portales, orbes y pads. Nada decorativo. Distribuye objetos de forma jugable, con progresión coherente, cambios de modo y sincronización musical. Usa únicamente IDs de objetos estándar válidos de Geometry Dash, no inventes IDs; si dudas, usa los IDs de gameplay conocidos. Cada sección debe cubrir la duración entera sin huecos ni solapamientos. Cada objeto debe pertenecer a su sección y tener timestamp dentro de ella. Los tres layouts deben ser distintos y completos, no fragmentos. Responde únicamente con el JSON del esquema.`;
+    const systemPrompt = `Eres un diseñador experto de niveles de Geometry Dash. Devuelve EXACTAMENTE tres layouts completos e independientes, solo gameplay: bloques, plataformas, pinchos, portales, orbes y pads. Nada decorativo. Crea patrones jugables, con espacio suficiente entre obstáculos, transiciones comprensibles y progresión coherente. Usa únicamente IDs estándar válidos de objetos de gameplay; no inventes IDs ni uses decoración, triggers, textos, monedas o efectos. Ordena los objetos por time_ms y usa posiciones X no decrecientes a medida que avanza el nivel. Las secciones deben ser contiguas, ordenadas, sin huecos ni solapamientos, empezar en 0 y terminar exactamente en duration_ms. Cada objeto debe pertenecer a una sección y su timestamp debe estar dentro de ella. Los tres layouts deben diferir en patrones y distribución, no solo en el nombre. Todos los números deben ser finitos y estar dentro de rango. Responde únicamente con JSON válido según el esquema.`;
 
     const userPrompt = {
       description: prompt,
@@ -222,6 +222,12 @@ export default {
 
         const objectIds = new Set<string>();
         const signatureParts: string[] = [];
+        const timeOrdered = [...layout.objects].sort((a: any, b: any) => a.time_ms - b.time_ms);
+        let previousX = -1;
+        for (const object of timeOrdered) {
+          if (object.x < previousX) throw new Error("objects must advance along the editor timeline");
+          previousX = object.x;
+        }
         for (const object of layout.objects) {
           const section = sectionMap.get(object.section_id);
           if (!object.id || objectIds.has(object.id) || !kinds.has(object.kind) ||
