@@ -6,6 +6,8 @@
 #include "AIAutoLayout/LayoutChooserPopup.hpp"
 #include "AIAutoLayout/Validation.hpp"
 
+#include <cmath>
+#include <cstdint>
 #include <random>
 #include <string>
 
