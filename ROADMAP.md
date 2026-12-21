@@ -18,9 +18,9 @@ The first five releases are foundation milestones. **Do not install or test vers
 - Enforce exactly three complete, independent variants.
 
 ## v0.4 — Level conversion pipeline
-- Convert validated internal layouts to Geometry Dash editor objects.
-- Keep conversion separate from editor insertion.
-- Add round-trip and compatibility checks where the SDK permits.
+- Convert validated internal layouts to detached Geometry Dash GameObject instances using explicit object catalogue IDs.
+- Apply position, rotation and scale.
+- Keep conversion separate from editor insertion; never mutate the active level.
 
 ## v0.5 — Preview and selection foundation
 - Present three full-layout candidates separately.
