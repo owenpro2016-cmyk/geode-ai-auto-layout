@@ -86,6 +86,16 @@
       "control": {
         "slider": true
       }
+    },
+    "bubble-title": {
+      "type": "title",
+      "name": "FLOATING BUTTON"
+    },
+    "show-floating-bubble": {
+      "type": "bool",
+      "name": "Show floating AI bubble",
+      "description": "Show or hide the animated floating AI button in the editor.",
+      "default": true
     }
   }
 }
