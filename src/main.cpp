@@ -52,7 +52,29 @@ namespace {
         body["difficulty"] = mod->getSettingValue<std::string>("difficulty");
         body["mode"] = mod->getSettingValue<std::string>("gamemode");
         body["duration_seconds"] = mod->getSettingValue<int>("duration-seconds");
-        body["music"] = nullptr;
+        auto bpm = mod->getSettingValue<int>("music-bpm");
+        if (bpm >= 20 && bpm <= 400) {
+            auto music = matjson::Value::object();
+            auto offset = mod->getSettingValue<int>("music-offset-ms");
+            auto durationMs = mod->getSettingValue<int>("duration-seconds") * 1000;
+            music["bpm"] = bpm;
+            music["beat_offset_ms"] = offset;
+            music["beat_markers_ms"] = matjson::Value::array();
+            music["half_beat_markers_ms"] = matjson::Value::array();
+            music["drop_markers_ms"] = matjson::Value::array();
+            music["pause_markers_ms"] = matjson::Value::array();
+            double beatLength = 60000.0 / static_cast<double>(bpm);
+            for (int beat = 0; ; ++beat) {
+                auto marker = static_cast<std::int64_t>(std::llround(offset + beat * beatLength));
+                if (marker > durationMs) break;
+                if (marker >= 0) music["beat_markers_ms"].push(marker);
+                auto half = static_cast<std::int64_t>(std::llround(offset + (beat + 0.5) * beatLength));
+                if (half >= 0 && half <= durationMs) music["half_beat_markers_ms"].push(half);
+            }
+            body["music"] = music;
+        } else {
+            body["music"] = nullptr;
+        }
 
         auto request = web::WebRequest();
         request.header("Content-Type", "application/json");
