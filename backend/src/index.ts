@@ -227,7 +227,7 @@ export default {
               .flatMap((step: any) => step.content)
               .filter((item: any) => item.type === "text" && typeof item.text === "string")
               .map((item: any) => item.text)
-              .join("\\n")
+              .join("\n")
           : "";
       const generated = JSON.parse(responseText || "{}");
       if (!Array.isArray(generated.variants) || generated.variants.length !== 3) throw new Error("expected exactly three variants");
