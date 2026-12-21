@@ -66,9 +66,9 @@ bool LayoutChooserPopup::init(LayoutSet const& layouts) {
     next->setPosition({-35.f, 0.f});
     m_controls->addChild(next);
 
-    auto insert = makeButton("Elegir e insertar", this, menu_selector(LayoutChooserPopup::onInsert));
-    insert->setPosition({115.f, 0.f});
-    m_controls->addChild(insert);
+    m_insertButton = makeButton("Elegir e insertar", this, menu_selector(LayoutChooserPopup::onInsert));
+    m_insertButton->setPosition({115.f, 0.f});
+    m_controls->addChild(m_insertButton);
 
     this->refreshCandidate();
     return true;
@@ -92,7 +92,10 @@ void LayoutChooserPopup::refreshCandidate() {
     if (m_preview) {
         m_preview->setPosition({(size.width - 460.f) / 2.f, 65.f});
         m_mainLayer->addChild(m_preview, 2);
+    } else {
+        m_info->setString("No se pudo validar el catálogo de objetos de este candidato.");
     }
+    if (m_insertButton) m_insertButton->setEnabled(m_preview != nullptr);
 }
 
 void LayoutChooserPopup::onPrevious(CCObject*) {
@@ -108,6 +111,7 @@ void LayoutChooserPopup::onNext(CCObject*) {
 
 void LayoutChooserPopup::onInsert(CCObject*) {
     if (m_index >= m_layouts.variants.size()) return;
+    if (!m_preview) return;
     auto const& layout = m_layouts.variants[m_index];
 
     createQuickPopup(
@@ -130,7 +134,14 @@ void LayoutChooserPopup::onInsert(CCObject*) {
             }
             auto created = editor->createObjectsFromString(save, true, true);
             if (!created || created->count() != layout.objects.size()) {
-                FLAlertLayer::create("AI Auto Layout", "No se pudieron crear todos los objetos. No se confirmó la inserción.", "OK")->show();
+                if (created) {
+                    for (auto object : CCArrayExt<GameObject*>(created)) {
+                        editor->removeObject(object, false);
+                    }
+                    editor->m_editorUI->updateButtons();
+                    editor->m_editorUI->updateObjectInfoLabel();
+                }
+                FLAlertLayer::create("AI Auto Layout", "La creación no fue completa. Se retiraron los objetos parciales y se conservó el nivel anterior.", "OK")->show();
                 return;
             }
             editor->addToUndoList(UndoObject::createWithArray(created, UndoCommand::Paste), false);
