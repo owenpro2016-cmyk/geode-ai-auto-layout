@@ -92,6 +92,15 @@ void LayoutChooserPopup::refreshCandidate() {
     if (m_preview) {
         m_preview->setPosition({(size.width - 460.f) / 2.f, 65.f});
         m_mainLayer->addChild(m_preview, 2);
+        auto playhead = CCLayerColor::create(ccc4(255, 230, 40, 255), 7.f, 7.f);
+        playhead->setPosition({18.f, 90.f});
+        auto sweep = CCSequence::create(
+            CCMoveTo::create(6.f, {442.f, 90.f}),
+            CCMoveTo::create(0.01f, {18.f, 90.f}),
+            nullptr
+        );
+        playhead->runAction(CCRepeatForever::create(sweep));
+        m_preview->addChild(playhead, 1000);
     } else {
         m_info->setString("No se pudo validar el catálogo de objetos de este candidato.");
     }
