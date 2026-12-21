@@ -14,7 +14,7 @@ export class DailyQuota {
     }
     const { limit } = await request.json<{ limit: number }>();
     return this.state.blockConcurrencyWhile(async () => {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
       const record = await this.state.storage.get<{ day: string; count: number }>("usage");
       const count = record?.day === today ? record.count : 0;
       if (count >= limit) {
@@ -178,7 +178,8 @@ export default {
       const result: any = await upstream.json();
       const text = result.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("");
       const generated = JSON.parse(text || "{}");
-      if (!generated.request_id || !Array.isArray(generated.variants) || generated.variants.length !== 3) throw new Error("bad response");
+      if (!Array.isArray(generated.variants) || generated.variants.length !== 3) throw new Error("bad response");
+      generated.request_id = generated.request_id || crypto.randomUUID();
       for (const layout of generated.variants) {
         if (!Array.isArray(layout.sections) || !layout.sections.length || !Array.isArray(layout.objects) || !layout.objects.length) throw new Error("incomplete layout");
         if (layout.duration_ms !== duration * 1000) throw new Error("wrong duration");
