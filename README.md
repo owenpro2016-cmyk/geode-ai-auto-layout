@@ -1,27 +1,30 @@
 # AI Auto Layout
 
-Geometry Dash 2.2091 Geode mod for Android64. Version 0.6 introduces the first online Gemini generation path.
+Geometry Dash 2.2091 Geode mod for Android64. Version 0.6 connects Gemini 3.8 Flash to an editor-side candidate workflow.
 
-## v0.6 initial implementation
+## Implemented in the current v0.6 development build
 
-- Uses Gemini 3.8 Flash through a separate HTTPS backend.
-- Requests exactly three complete gameplay-only layout candidates.
-- Keeps the Google API key on the backend as a Cloudflare Worker secret.
-- Enforces a daily per-installation quota using a Durable Object (default: 3 successful generation requests).
-- Shows the requested Spanish daily-limit message when the mod's own quota is exhausted.
-- Provider outages and provider rate limits are reported separately; they are not mislabeled as the user's daily quota.
-- The active level is not modified by this generation request.
+- Gemini 3.8 Flash through a separate HTTPS backend.
+- Exactly three independent gameplay-only candidate layouts per successful request.
+- Provider API key stays on the backend as a Cloudflare Worker secret.
+- Server-side daily quota stored in a Durable Object; default is 3 generation requests per local Nayarit calendar day.
+- Friendly quota message: "Tu límite diario de layouts se ha acabado. Espera al día siguiente."
+- Provider errors are reported separately and do not consume the daily quota.
+- Generated JSON is parsed into the typed C++ layout model and validated before it can be previewed.
+- Detached previews of the three candidates with previous/next navigation.
+- Candidate preview checks that Geometry Dash can instantiate each object's ID and that its actual object type matches the requested gameplay category.
+- Insertion requires a second explicit confirmation, preserves existing level objects, creates a single undo entry, and removes partial batches if the editor cannot create every requested object.
 
-## Important setup
+## Backend setup
 
-The backend must be deployed before online generation can work. Follow backend/README.md, add the Gemini key as a Worker secret, deploy, and paste the HTTPS endpoint into the mod setting.
+The backend must be deployed before online generation works. Follow backend/README.md, set the Gemini key with the Wrangler secret command, deploy, and paste the HTTPS Worker URL into the mod's Generation service URL setting.
 
-## v0.6 limitations still being completed
+## Remaining v0.6 acceptance work
 
-This is an initial development build, not yet the first user-test release. The mod currently confirms that three candidates were returned, but the visual preview/playtest picker and explicit insertion-confirmation flow are not yet integrated. Music analysis for the selected level and imported MP3 is also not connected yet. Do not treat a successful network response as proof that the generated layout is editor-ready.
+- Real isolated gameplay playtesting of each candidate (the current preview is visual, not a physics simulation).
+- Audio analysis for the selected Geometry Dash song and imported MP3, including BPM, beats, drops and pauses.
+- Full Android64 build verification and runtime testing on the target game version.
 
-## Release policy
-
-Versions 0.1–0.5 remain foundation milestones and are not for user testing. v0.6 will be considered ready only after preview/playtest, candidate selection, transactional insertion, music analysis, Android64 build and acceptance checks pass.
+Do not treat the current development build as a completed release until those checks pass. The generated layout does not modify the active level until the user confirms insertion.
 
 Never put provider API keys inside this public repository or the .geode package.
