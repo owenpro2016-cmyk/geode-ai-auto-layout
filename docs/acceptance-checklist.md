@@ -17,5 +17,6 @@
 - [x] v0.6: explicit insertion confirmation.
 - [x] v0.6: one undoable insertion batch; partial batches are removed.
 - [ ] v0.6: isolated physics playtest for each candidate.
-- [ ] v0.6: selected-level audio and imported MP3 analysis.
+- [x] v0.6: MP3 picker and audio payload path to Gemini; optional manual BPM/beat grid.
+- [ ] v0.6: verify BPM/beat/drop/pause analysis accuracy and Android selected-level song file discovery.
 - [ ] v0.6: successful Android64 build and runtime acceptance test.
