@@ -3,7 +3,7 @@
   "gd": { "android": "2.2091" },
   "id": "owenpro2016.ai-auto-layout",
   "name": "AI Auto Layout",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "developer": "owenpro2016-cmyk",
   "description": "Generate three complete gameplay-only Geometry Dash layouts with online AI.",
   "links": {
