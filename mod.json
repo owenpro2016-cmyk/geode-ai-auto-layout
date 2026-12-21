@@ -5,7 +5,7 @@
   },
   "id": "owenpro2016.ai-auto-layout",
   "name": "AI Auto Layout",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "developer": "owenpro2016-cmyk",
   "description": "Generate three complete gameplay-only Geometry Dash layouts with Gemini AI.",
   "links": {
@@ -24,8 +24,8 @@
     "api-endpoint": {
       "type": "string",
       "name": "Generation service URL",
-      "description": "HTTPS URL of your private Gemini backend. Never put API keys here.",
-      "default": ""
+      "description": "Default Cloudflare Worker URL. Change only if you use another backend. No API key goes here.",
+      "default": "https://ai-auto-layout-api.owenpro2016.workers.dev"
     },
     "prompt": {
       "type": "string",
