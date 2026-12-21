@@ -6,15 +6,17 @@ Standalone Geode mod project for Geometry Dash 2.2091 (Android arm64).
 
 Versions 0.1–0.5 are development milestones and are **not for user testing**. Version 0.6 is the planned first user-test release with online AI generation, provided its Android64 build and acceptance checks pass.
 
-## Current milestone: v0.2 — Layout data model
+## Current milestone: v0.3 — Strict validation
 
-The project now defines typed C++ structures for:
-- Three independent layout candidates.
-- Gameplay sections and all supported game modes.
-- Gameplay object categories: blocks, platforms, spikes, portals, orbs and pads.
-- Duration, difficulty and music timing metadata.
+The C++ validator now checks:
+- Exactly three independent complete candidates and unique variant IDs.
+- Supported schema, difficulty, game modes and gameplay object kinds.
+- Section ordering, duration coverage, IDs and intensity ranges.
+- Finite editor coordinates, timestamps, rotation and scale.
+- Object-to-section references and section timestamp membership.
+- BPM, beat offsets and strictly increasing music markers.
 
-The data model is deliberately separate from Geode editor mutation. No generated content is inserted into a level at this stage.
+Editor coordinates use floating-point values so fractional positions are preserved. Standalone regression tests run in CI before the Android64 Geode build.
 
 ## Roadmap
 
