@@ -1,6 +1,8 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
 #include <Geode/utils/web.hpp>
+#include <Geode/utils/file.hpp>
+#include <Geode/utils/base64.hpp>
 
 #include "AIAutoLayout/LayoutJson.hpp"
 #include "AIAutoLayout/LayoutChooserPopup.hpp"
@@ -9,6 +11,7 @@
 #include <cmath>
 #include <cstdint>
 #include <random>
+#include <span>
 #include <string>
 
 using namespace geode::prelude;
@@ -136,13 +139,44 @@ class $modify(AIAutoLayoutEditor, EditorUI) {
 
         auto menu = CCMenu::create();
         menu->addChild(button);
-        menu->setPosition(CCPointZero);
         button->setPosition({34.f, 255.f});
+
+        auto musicLabel = CCLabelBMFont::create("MP3", "bigFont.fnt");
+        musicLabel->setScale(0.42f);
+        auto musicButton = CCMenuItemSpriteExtra::create(
+            musicLabel, this, menu_selector(AIAutoLayoutEditor::onPickMP3)
+        );
+        musicButton->setPosition({82.f, 255.f});
+        menu->addChild(musicButton);
+
+        menu->setPosition(CCPointZero);
         this->addChild(menu, 1000);
         return true;
     }
 
     void onOpenAIGenerator(CCObject*) {
         startGeneration();
+    }
+
+    void onPickMP3(CCObject*) {
+        utils::file::FilePickOptions options;
+        options.filters = {
+            utils::file::FilePickOptions::Filter{
+                .description = "MP3 audio",
+                .files = {"*.mp3"}
+            }
+        };
+        async::spawn(utils::file::pick(utils::file::PickMode::OpenFile, options),
+            [](utils::file::PickResult result) {
+                if (!result) {
+                    showMessage("AI Auto Layout", "No se pudo abrir el selector de archivos.");
+                    return;
+                }
+                auto selected = result.unwrap();
+                if (!selected) return;
+                Mod::get()->setSavedValue("music-file-path", selected->string());
+                showMessage("AI Auto Layout", "MP3 seleccionado. La próxima generación analizará su audio.");
+            }
+        );
     }
 };
