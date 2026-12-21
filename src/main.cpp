@@ -41,7 +41,7 @@ namespace {
 
     void startGeneration() {
         auto mod = Mod::get();
-        auto endpoint = mod->getSettingValue<std::string>("api-endpoint", "");
+        auto endpoint = mod->getSettingValue<std::string>("api-endpoint");
         if (endpoint.empty()) endpoint = kDefaultEndpoint;
         while (!endpoint.empty() && endpoint.back() == '/') endpoint.pop_back();
         if (endpoint.rfind("https://", 0) != 0) {
