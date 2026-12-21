@@ -3,19 +3,17 @@
   "gd": { "android": "2.2091" },
   "id": "owenpro2016.ai-auto-layout",
   "name": "AI Auto Layout",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "developer": "owenpro2016-cmyk",
-  "description": "Generate three complete gameplay-only Geometry Dash layouts with online AI.",
-  "links": {
-    "source": "https://github.com/owenpro2016-cmyk/geode-ai-auto-layout"
-  },
+  "description": "Generate three complete gameplay-only Geometry Dash layouts with Gemini AI.",
+  "links": { "source": "https://github.com/owenpro2016-cmyk/geode-ai-auto-layout" },
   "tags": ["editor", "utility", "online"],
   "settings": {
     "service-title": { "type": "title", "name": "AI SERVICE" },
     "api-endpoint": {
       "type": "string",
       "name": "Generation service URL",
-      "description": "HTTPS endpoint for your AI backend. Keep provider API keys on the server.",
+      "description": "HTTPS URL of your private Gemini backend. Never put API keys here.",
       "default": ""
     },
     "prompt": {
@@ -25,31 +23,9 @@
       "default": "Create a fun, well-synced mixed-mode layout with a clear difficulty progression."
     },
     "generation-title": { "type": "title", "name": "GENERATION" },
-    "difficulty": {
-      "type": "string",
-      "name": "Target difficulty",
-      "description": "Requested difficulty, from Easy through Extreme Demon.",
-      "default": "Insane"
-    },
-    "gamemode": {
-      "type": "string",
-      "name": "Gameplay mode",
-      "description": "Cube, Ship, Wave, Ball, UFO, Robot, Spider, or Mixed.",
-      "default": "Mixed"
-    },
-    "duration-seconds": {
-      "type": "int",
-      "name": "Layout duration (seconds)",
-      "default": 60,
-      "min": 15,
-      "max": 180,
-      "control": { "slider": true }
-    },
-    "music-source": {
-      "type": "string",
-      "name": "Music analysis source",
-      "description": "selected-level or imported-mp3. Audio analysis is planned for v0.6.",
-      "default": "selected-level"
-    }
+    "difficulty": { "type": "string", "name": "Target difficulty", "description": "Requested difficulty, from Easy through Extreme Demon.", "default": "Insane" },
+    "gamemode": { "type": "string", "name": "Gameplay mode", "description": "Cube, Ship, Wave, Ball, UFO, Robot, Spider, or Mixed.", "default": "Mixed" },
+    "duration-seconds": { "type": "int", "name": "Layout duration (seconds)", "default": 60, "min": 15, "max": 180, "control": { "slider": true } },
+    "music-source": { "type": "string", "name": "Music analysis source", "description": "Audio analysis is not yet connected in this initial 0.6 build.", "default": "selected-level" }
   }
 }
