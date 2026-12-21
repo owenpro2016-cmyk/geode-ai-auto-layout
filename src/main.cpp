@@ -3,6 +3,7 @@
 #include <Geode/utils/web.hpp>
 #include <Geode/utils/file.hpp>
 #include <Geode/utils/base64.hpp>
+#include <Geode/ui/BasedButtonSprite.hpp>
 
 #include "AIAutoLayout/LayoutJson.hpp"
 #include "AIAutoLayout/LayoutChooserPopup.hpp"
@@ -157,56 +158,103 @@ namespace {
 }
 
 class $modify(AIAutoLayoutEditor, EditorUI) {
+    struct Fields {
+        CCMenuItemSpriteExtra* aiOption = nullptr;
+        CCMenuItemSpriteExtra* mp3Option = nullptr;
+        CCMenuItemSpriteExtra* bpmOption = nullptr;
+        bool expanded = false;
+    };
+
     bool init(LevelEditorLayer* editorLayer) {
         if (!EditorUI::init(editorLayer)) return false;
+        if (!Mod::get()->getSettingValue<bool>("show-floating-bubble")) return true;
 
-        auto makeBubble = [](char const* caption, CCObject* target, SEL_MenuHandler selector) {
-            auto background = CCSprite::createWithSpriteFrameName("GJ_button_04.png");
-            if (!background) background = CCSprite::createWithSpriteFrameName("GJ_button_01.png");
-            if (background) background->setScale(0.58f);
-            auto label = CCLabelBMFont::create(caption, "bigFont.fnt");
-            label->setScale(0.43f);
-            auto item = CCMenuItemSpriteExtra::create(background, target, selector);
-            if (item) {
-                label->setPosition({background->getContentSize().width / 2.f, background->getContentSize().height / 2.f});
-                item->addChild(label, 5);
-                auto floatMotion = CCRepeatForever::create(CCSequence::create(
-                    CCMoveBy::create(1.15f, {0.f, 3.5f}),
-                    CCMoveBy::create(1.15f, {0.f, -3.5f}),
-                    nullptr
-                ));
-                item->runAction(floatMotion);
-            }
+        auto winSize = CCDirector::sharedDirector()->getWinSize();
+        auto menu = CCMenu::create();
+        menu->setPosition({winSize.width - 42.f, winSize.height * 0.48f});
+        menu->setID("ai-auto-layout-floating-menu");
+
+        auto aiGlyph = CCLabelBMFont::create("AI", "bigFont.fnt");
+        if (aiGlyph) aiGlyph->setScale(0.62f);
+        auto bubbleSprite = CircleButtonSprite::create(
+            aiGlyph, CircleBaseColor::Blue, CircleBaseSize::Small
+        );
+        if (!bubbleSprite) {
+            bubbleSprite = CircleButtonSprite::createWithSpriteFrameName(
+                "GJ_infoIcon_001.png", 0.75f, CircleBaseColor::Blue, CircleBaseSize::Small
+            );
+        }
+        if (!bubbleSprite) return true;
+
+        auto bubble = CCMenuItemSpriteExtra::create(
+            bubbleSprite, this, menu_selector(AIAutoLayoutEditor::onToggleBubble)
+        );
+        bubble->setID("ai-auto-layout-bubble");
+        menu->addChild(bubble);
+
+        auto makeOption = [this, menu](char const* title, SEL_MenuHandler callback, CCPoint pos) {
+            auto sprite = ButtonSprite::create(title, "bigFont.fnt", "GJ_button_04.png", 0.7f);
+            auto item = CCMenuItemSpriteExtra::create(sprite, this, callback);
+            item->setPosition(pos);
+            item->setVisible(false);
+            item->setEnabled(false);
+            menu->addChild(item);
             return item;
         };
-        auto button = makeBubble("AI", this, menu_selector(AIAutoLayoutEditor::onOpenAIGenerator));
 
-        auto menu = CCMenu::create();
-        menu->addChild(button);
-        button->setPosition({34.f, 255.f});
-
-        auto musicButton = makeBubble("MP3", this, menu_selector(AIAutoLayoutEditor::onPickMP3));
-        musicButton->setPosition({82.f, 255.f});
-        menu->addChild(musicButton);
-
+        m_fields->aiOption = makeOption(
+            "Generar", menu_selector(AIAutoLayoutEditor::onOpenAIGenerator), {-92.f, 66.f}
+        );
+        m_fields->mp3Option = makeOption(
+            "MP3", menu_selector(AIAutoLayoutEditor::onPickMP3), {-92.f, 0.f}
+        );
 #if defined(GEODE_IS_ANDROID)
-        auto levelSongButton = makeBubble("BPM", this, menu_selector(AIAutoLayoutEditor::onUseLevelSong));
+        m_fields->bpmOption = makeOption(
+            "BPM", menu_selector(AIAutoLayoutEditor::onUseLevelSong), {-92.f, -66.f}
+        );
 #else
-        auto levelSongButton = makeBubble("LEVEL", this, menu_selector(AIAutoLayoutEditor::onUseLevelSong));
+        m_fields->bpmOption = makeOption(
+            "Canción", menu_selector(AIAutoLayoutEditor::onUseLevelSong), {-92.f, -66.f}
+        );
 #endif
-        levelSongButton->setPosition({135.f, 255.f});
-        menu->addChild(levelSongButton);
 
-        menu->setPosition(CCPointZero);
+        auto floatMotion = CCRepeatForever::create(CCSequence::create(
+            CCMoveBy::create(1.15f, {0.f, 4.f}),
+            CCMoveBy::create(1.15f, {0.f, -4.f}),
+            nullptr
+        ));
+        menu->runAction(floatMotion);
+        auto pulse = CCRepeatForever::create(CCSequence::create(
+            CCScaleTo::create(0.85f, 1.07f),
+            CCScaleTo::create(0.85f, 1.0f),
+            nullptr
+        ));
+        bubble->runAction(pulse);
+
         this->addChild(menu, 1000);
         return true;
     }
 
+    void setBubbleExpanded(bool expanded) {
+        m_fields->expanded = expanded;
+        for (auto item : {m_fields->aiOption, m_fields->mp3Option, m_fields->bpmOption}) {
+            if (!item) continue;
+            item->setVisible(expanded);
+            item->setEnabled(expanded);
+        }
+    }
+
+    void onToggleBubble(CCObject*) {
+        setBubbleExpanded(!m_fields->expanded);
+    }
+
     void onOpenAIGenerator(CCObject*) {
+        setBubbleExpanded(false);
         startGeneration();
     }
 
     void onUseLevelSong(CCObject*) {
+        setBubbleExpanded(false);
         Mod::get()->setSavedValue("music-file-path", std::string{});
 #if defined(GEODE_IS_ANDROID)
         showMessage("AI Auto Layout", "MP3 quitado. Se usará el BPM manual configurado.");
@@ -216,6 +264,7 @@ class $modify(AIAutoLayoutEditor, EditorUI) {
     }
 
     void onPickMP3(CCObject*) {
+        setBubbleExpanded(false);
         utils::file::FilePickOptions options;
         options.filters = {
             utils::file::FilePickOptions::Filter{
