@@ -82,6 +82,10 @@ namespace {
         }
 
         auto audioPath = mod->getSavedValue<std::string>("music-file-path", "");
+        if (audioPath.empty()) {
+            auto editor = LevelEditorLayer::get();
+            if (editor && editor->m_level) audioPath = editor->m_level->getAudioFileName();
+        }
         if (!audioPath.empty()) {
             auto audio = utils::file::readBinary(asp::fs::Path(audioPath));
             if (!audio) {
@@ -168,6 +172,14 @@ class $modify(AIAutoLayoutEditor, EditorUI) {
         musicButton->setPosition({82.f, 255.f});
         menu->addChild(musicButton);
 
+        auto levelSongLabel = CCLabelBMFont::create("LEVEL", "bigFont.fnt");
+        levelSongLabel->setScale(0.32f);
+        auto levelSongButton = CCMenuItemSpriteExtra::create(
+            levelSongLabel, this, menu_selector(AIAutoLayoutEditor::onUseLevelSong)
+        );
+        levelSongButton->setPosition({135.f, 255.f});
+        menu->addChild(levelSongButton);
+
         menu->setPosition(CCPointZero);
         this->addChild(menu, 1000);
         return true;
@@ -175,6 +187,11 @@ class $modify(AIAutoLayoutEditor, EditorUI) {
 
     void onOpenAIGenerator(CCObject*) {
         startGeneration();
+    }
+
+    void onUseLevelSong(CCObject*) {
+        Mod::get()->setSavedValue("music-file-path", std::string{});
+        showMessage("AI Auto Layout", "Se usará la canción configurada en el nivel actual.");
     }
 
     void onPickMP3(CCObject*) {
