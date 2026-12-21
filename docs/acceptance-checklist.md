@@ -6,8 +6,10 @@
 - [x] v0.2: three candidates can be represented independently.
 - [x] v0.3: malformed IDs, invalid numbers, bad references and out-of-bounds data are rejected by the validator.
 - [x] v0.3: validator regression tests and Android64 build pass in CI.
-- [ ] v0.4: detached Geometry Dash objects compile and are created without insertion into the current level.
-- [ ] v0.5: three complete candidates can be previewed and one explicitly selected.
+- [x] v0.4: detached Geometry Dash objects compile and are created without insertion into the current level.
+- [ ] v0.5: preview node can render each of three complete candidate layouts independently.
+- [x] v0.5: candidate selection is explicit, bounds-checked and reset when a new set is loaded.
+- [ ] v0.5: user-facing preview/playtest interface is integrated with a generation response.
 - [ ] v0.5: insertion requires confirmation and does not silently replace existing content.
 - [ ] v0.6: real AI backend returns three valid full layouts.
 - [ ] v0.6: music-aware timing works with selected-level audio and imported MP3.
