@@ -75,7 +75,6 @@ EditorConversionResult createDetachedEditorObjects(LayoutDocument const& layout)
         object->customSetup();
         if (!objectMatchesKind(object, spec.kind)) {
             result.errors.push_back("object " + spec.id + ": editor object ID does not match its gameplay category");
-            object->release();
             continue;
         }
         object->setPosition({static_cast<float>(spec.x), static_cast<float>(spec.y)});
