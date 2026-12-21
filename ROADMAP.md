@@ -23,14 +23,16 @@ The first five releases are foundation milestones. **Do not install or test vers
 - Keep conversion separate from editor insertion; never mutate the active level.
 
 ## v0.5 — Preview and selection foundation
-- Present three full-layout candidates separately.
-- Allow preview/playtest and explicit selection.
-- Prepare a transactional insertion path; never overwrite the current level silently.
+- Build a separate visual preview node for each complete candidate.
+- Keep all three candidate documents independent.
+- Support explicit selection and reset selection when a new response is loaded.
+- Test candidate validation, indexing and selection behavior.
+- Keep preview objects detached from the active editor level.
 
 ## v0.6 — Online AI generation
 - Connect to a real AI backend over HTTPS.
 - Generate three complete layouts from the user's description.
-- Add music-aware generation hooks for BPM, beats, drops, pauses and intensity.
+- Add music-aware timing hooks for BPM, beats, drops, pauses and intensity.
 - Keep provider credentials on the backend, never in the public mod.
 - This is the first version intended for user testing, subject to a successful Android64 build.
 
